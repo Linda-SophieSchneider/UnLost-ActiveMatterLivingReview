@@ -418,3 +418,25 @@ def run_snapshot(export: Path, limit: int | None = None, dry_run: bool = False, 
         SNAPSHOT_OUT.parent.mkdir(parents=True, exist_ok=True)
         SNAPSHOT_OUT.write_text(yaml.safe_dump(snap, sort_keys=False, allow_unicode=True, width=100), encoding="utf-8")
     return {k: v for k, v in snap.items() if k not in ("topics", "directory")} | {"topics": {t["id"]: len(t["items"]) for t in snap["topics"]}}
+
+
+def new_since(prev: dict, cur: dict) -> list[dict]:
+    """Highlights of `cur` that were not in `prev`, for the weekly message to the group.
+
+    Threads count as new when their Discord thread was not listed in the previous snapshot. Channels
+    without threads (one entry per calendar week, all with the channel link) count as new from the
+    week in which the previous snapshot ended. Most relevant first, then newest."""
+
+    channel_urls = set(CHANNEL_LINKS.values())
+    seen = {e.get("discord") for d in prev.get("directory", []) for e in d["items"]}
+    seen |= {h.get("discord") for t in prev.get("topics", []) for h in t["items"]}
+    end = prev.get("period_end") or ""
+    week_start = (datetime.fromisoformat(end) - timedelta(days=datetime.fromisoformat(end).weekday())).date().isoformat() if end else ""
+    out = []
+    for t in cur.get("topics", []):
+        for h in t["items"]:
+            url = h.get("discord")
+            fresh = (h.get("date", "") >= week_start) if (url in channel_urls or not url) else (url not in seen)
+            if fresh:
+                out.append({**h, "topic": t["label"]})
+    return sorted(out, key=lambda h: (h.get("relevance", 0), h.get("date", "")), reverse=True)

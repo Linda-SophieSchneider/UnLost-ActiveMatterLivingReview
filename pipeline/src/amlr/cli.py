@@ -224,6 +224,22 @@ def discord_snapshot(
     rprint(run_snapshot(export, limit=limit, dry_run=dry_run))
 
 
+@app.command("discord-news")
+def discord_news(
+    previous: Path = typer.Argument(..., help="The earlier _data/discord_snapshot.yml (e.g. from git show HEAD~1:...)"),
+    current: Path = typer.Option(Path("_data/discord_snapshot.yml"), help="The new snapshot"),
+) -> None:
+    """Highlights of the new snapshot that the previous one did not have, as JSON (for the weekly group message)."""
+    import json
+
+    import yaml
+
+    from .discord import new_since
+
+    load = lambda p: yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    print(json.dumps(new_since(load(previous), load(current)), ensure_ascii=False, indent=1))
+
+
 @app.command("fulltext-list")
 def fulltext_list(
     corpus: Path = typer.Option(CORPUS),

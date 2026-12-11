@@ -171,3 +171,18 @@ def test_channel_without_threads_links_to_the_channel(monkeypatch):
     monkeypatch.setitem(D.CHANNEL_LINKS, "unrolling-vc3d", "https://discord.com/channels/1/9")
     items = D.parse_export(EXPORT)
     assert items[0]["url"] == "https://discord.com/channels/1/2" and items[1]["url"] == "https://discord.com/channels/1/9"
+
+
+def test_new_since_keeps_unseen_threads_and_recent_channel_weeks():
+    chan = D.CHANNEL_LINKS["unrolling-vc3d"]
+    prev = {"period_end": "2026-11-23",
+            "topics": [{"id": "x", "label": "X", "items": [{"title": "old", "date": "2026-11-01", "relevance": 3, "discord": "u/1"}]}],
+            "directory": [{"id": "x", "label": "X", "items": [{"title": "dir", "date": "2026-10-01", "discord": "u/2"}]}]}
+    cur = {"topics": [{"id": "x", "label": "X", "items": [
+        {"title": "old again", "date": "2026-11-01", "relevance": 3, "discord": "u/1"},
+        {"title": "was only in directory", "date": "2026-10-01", "relevance": 2, "discord": "u/2"},
+        {"title": "new thread", "date": "2026-12-01", "relevance": 2, "discord": "u/3"},
+        {"title": "Week 47", "date": "2026-11-16", "relevance": 3, "discord": chan},
+        {"title": "Week 48", "date": "2026-11-23", "relevance": 3, "discord": chan}]}]}
+    got = D.new_since(prev, cur)
+    assert [h["title"] for h in got] == ["Week 48", "new thread"] and got[0]["topic"] == "X"
