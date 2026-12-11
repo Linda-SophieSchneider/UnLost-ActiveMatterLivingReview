@@ -374,8 +374,17 @@ def build_snapshot(items: list[dict], names: set[str], ask, workers: int = 6, pe
 
     from concurrent.futures import ThreadPoolExecutor
 
+    import sys
+    import threading
+
+    lock, count = threading.Lock(), [0]
+
     def one(item):
         r = summarise_item(item, names, ask)
+        with lock:
+            count[0] += 1
+            if count[0] % 20 == 0 or count[0] == len(items):
+                print(f"summarised {count[0]}/{len(items)}", file=sys.stderr, flush=True)
         if r is None:
             return _fallback(item, names)
         r["links_all"] = labelled(repo_links(item["body"], limit=99))
@@ -408,7 +417,7 @@ def run_snapshot(export: Path, limit: int | None = None, dry_run: bool = False, 
         items = items[:limit]
     names = author_names(text)
     if ask is None:
-        client = client_for(PANEL["R1"])
+        client = client_for(PANEL["R1"], timeout_s=120)
         ask = lambda system, user: chat(client, system, user, max_tokens=4096).content
     days = sorted(re.findall(r"\b(20\d\d-\d\d-\d\d)\b", " ".join(i["period"] for i in items)))
     meta = {"snapshot": datetime.now(timezone.utc).date().isoformat(), "period_start": days[0] if days else "",
