@@ -186,3 +186,24 @@ def test_new_since_keeps_unseen_threads_and_recent_channel_weeks():
         {"title": "Week 48", "date": "2026-11-23", "relevance": 3, "discord": chan}]}]}
     got = D.new_since(prev, cur)
     assert [h["title"] for h in got] == ["Week 48", "new thread"] and got[0]["topic"] == "X"
+
+
+def test_merge_puts_new_threads_first_and_appends_channel_days():
+    from amlr import discord_export as X
+
+    old = ("# Vesuvius Challenge Discord – Export (vollständige Fassung)\nExport: 2026-11-24 · Zeitraum: seit 2026-05-24\n\n"
+           "# #show-and-tell\n\n## Old thread\nThread: https://discord.com/channels/1079907749569237093/111 (erstellt 2026-11-20 10:00)\n\n"
+           "**a** · 2026-11-20 10:00\nold text\n\n# #ink-detection\n\n# #robots\n\n# #unrolling-vc3d (5 Nachrichten, chronologisch)\n\n"
+           "### 2026-11-22\n\n**b** · 10:00 UTC\nold day\n")
+    cap = {"threads": [
+        {"channel": "show-and-tell", "id": "111", "title": "Old thread", "created": "2026-11-20T09:00:00Z", "msgs": [{"id": "1", "author": "a", "time": "2026-11-20T09:00:00Z", "text": "x"}]},
+        {"channel": "show-and-tell", "id": "222", "title": "New thread", "created": "2026-12-01T09:00:00Z",
+         "msgs": [{"id": "2", "author": "c", "time": "2026-12-01T09:00:00Z", "text": "## not a heading\nnew text"}]}],
+        "channels": {"unrolling-vc3d": [{"id": "3", "author": "d", "time": "2026-12-02T08:00:00Z", "text": "new day"}]}}
+    text, stats = X.merge(old, cap, "2026-12-11")
+    items = D.parse_export(text)
+    titles = [i["title"] for i in items]
+    assert stats["show-and-tell"] == 1 and stats["unrolling-vc3d"] == 1
+    assert titles[:2] == ["New thread", "Old thread"] and titles.count("Old thread") == 1
+    assert any(i["channel"] == "unrolling-vc3d" and "new day" in i["body"] for i in items)
+    assert "Zeitraum: seit 2026-05-24" in text

@@ -303,9 +303,10 @@ the *Actions* tab. The prompt is `protocol/discord_prompt.md`.
 
 ### Weekly snapshot from an export
 
-Every Tuesday at 6:00 a scheduled task on the author's Mac takes the newest
-`vesuvius-discord-export-<date>*.md` from the vault, runs `amlr discord-snapshot <export>`, commits and
-pushes `_data/discord_snapshot.yml`, and writes a short English message for the group from
+Every Tuesday at 4:00 a scheduled task on the author's Mac reads the new threads and messages in her
+logged-in Chrome with `scripts/discord_capture.js` (only what the page shows; no token, no API calls),
+folds them into the newest `vesuvius-discord-export-<date>*.md` with `amlr discord-merge`, runs
+`amlr discord-snapshot <export>`, commits and pushes `_data/discord_snapshot.yml`, and writes a short English message for the group from
 `amlr discord-news <previous snapshot>`, which lists the highlights the previous snapshot did not have.
 
 ## Non-redistribution of subscriber content

@@ -224,6 +224,20 @@ def discord_snapshot(
     rprint(run_snapshot(export, limit=limit, dry_run=dry_run))
 
 
+@app.command("discord-merge")
+def discord_merge(
+    old: Path = typer.Argument(..., help="The previous Markdown export"),
+    capture: Path = typer.Argument(..., help="discord-capture-<date>.json from scripts/discord_capture.js"),
+    out: Path = typer.Argument(..., help="The new Markdown export to write"),
+) -> None:
+    """Fold a browser capture of new Discord messages into the Markdown export."""
+    from datetime import date
+
+    from .discord_export import run_merge
+
+    rprint(run_merge(old, capture, out, date.today().isoformat()))
+
+
 @app.command("discord-news")
 def discord_news(
     previous: Path = typer.Argument(..., help="The earlier _data/discord_snapshot.yml (e.g. from git show HEAD~1:...)"),
