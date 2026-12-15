@@ -432,7 +432,7 @@ def run_snapshot(export: Path, limit: int | None = None, dry_run: bool = False, 
 def new_since(prev: dict, cur: dict) -> list[dict]:
     """Highlights of `cur` that were not in `prev`, for the weekly message to the group.
 
-    Threads count as new when their Discord thread was not listed in the previous snapshot. Channels
+    Threads count as new when the previous snapshot did not list them and they are not older than its end. Channels
     without threads (one entry per calendar week, all with the channel link) count as new from the
     week in which the previous snapshot ended. Most relevant first, then newest."""
 
@@ -445,7 +445,7 @@ def new_since(prev: dict, cur: dict) -> list[dict]:
     for t in cur.get("topics", []):
         for h in t["items"]:
             url = h.get("discord")
-            fresh = (h.get("date", "") >= week_start) if (url in channel_urls or not url) else (url not in seen)
+            fresh = (h.get("date", "") >= week_start) if (url in channel_urls or not url) else (url not in seen and h.get("date", "") >= end)
             if fresh:
                 out.append({**h, "topic": t["label"]})
     return sorted(out, key=lambda h: (h.get("relevance", 0), h.get("date", "")), reverse=True)

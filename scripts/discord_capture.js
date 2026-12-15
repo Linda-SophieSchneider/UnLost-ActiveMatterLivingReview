@@ -31,7 +31,7 @@
   async function down(sc, msgs) { for (let i = 0; i < 2000; i++) { grabInto(msgs); const b = sc.scrollTop; sc.scrollTop += sc.clientHeight * 0.8; await sleep(500); if (sc.scrollTop === b) { await sleep(1500); grabInto(msgs); sc.scrollTop += sc.clientHeight * 0.8; await sleep(300); if (sc.scrollTop === b) break; } } grabInto(msgs); }
 
   async function thread(id) {
-    await go(id); const msgs = new Map(); const sc = scroller(); if (!sc) return [];
+    await go(id); const msgs = new Map(); const sc = scroller(); if (!sc) { await sleep(1500); grabInto(msgs); return fillAuthors([...msgs.values()].sort(byId)); }
     let prev = -1, stable = 0;
     for (let i = 0; i < 300 && stable < 3; i++) { grabInto(msgs); sc.scrollTop = 0; await sleep(900); grabInto(msgs); if (msgs.size === prev) stable++; else { stable = 0; prev = msgs.size; } }
     await down(sc, msgs); return fillAuthors([...msgs.values()].sort(byId));

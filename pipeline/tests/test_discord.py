@@ -207,3 +207,20 @@ def test_merge_puts_new_threads_first_and_appends_channel_days():
     assert titles[:2] == ["New thread", "Old thread"] and titles.count("Old thread") == 1
     assert any(i["channel"] == "unrolling-vc3d" and "new day" in i["body"] for i in items)
     assert "Zeitraum: seit 2026-05-24" in text
+
+
+def test_merge_keeps_messages_posted_after_the_previous_export_on_its_last_day():
+    from amlr import discord_export as X
+
+    old = "# #unrolling-vc3d (chronologisch)\n\n### 2026-12-11\n\n**b** · 10:00 UTC\nold\n"
+    msg = lambda i, t, x: {"id": i, "author": "d", "time": f"2026-12-11T{t}:00.000Z", "text": x}
+    text, stats = X.merge(old, {"channels": {"unrolling-vc3d": [msg("1", "10:00", "old"), msg("2", "15:00", "later")]}}, "2026-12-15")
+    assert stats["unrolling-vc3d"] == 1 and text.count("old") == 1 and "later" in text
+
+
+def test_new_since_ignores_old_threads_that_were_not_listed_before():
+    prev = {"period_end": "2026-12-11", "topics": [], "directory": []}
+    cur = {"topics": [{"id": "x", "label": "X", "items": [
+        {"title": "old, unlisted", "date": "2026-07-21", "relevance": 2, "discord": "u/1"},
+        {"title": "new", "date": "2026-12-12", "relevance": 2, "discord": "u/2"}]}]}
+    assert [h["title"] for h in D.new_since(prev, cur)] == ["new"]

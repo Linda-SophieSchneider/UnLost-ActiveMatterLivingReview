@@ -74,7 +74,11 @@ def merge(old_text: str, capture: dict, today: str) -> tuple[str, dict]:
     for ch in TEXT_CHANNELS:
         msgs = sorted(capture.get("channels", {}).get(ch, []), key=lambda m: int(m["id"]))
         last_day = max(re.findall(r"^### (\d{4}-\d{2}-\d{2})$", old.get(ch, ""), flags=re.M), default="")
-        msgs = [m for m in msgs if m["time"][:10] > last_day]
+        # the previous export may have ended in the middle of its last day
+        tail = old.get(ch, "").rpartition(f"### {last_day}")[2] if last_day else ""
+        times = re.findall(r"^\*\*.+\*\* · (\d{2}:\d{2}) UTC$", tail, flags=re.M)
+        last = f"{last_day}T{max(times, default='23:59')}" if last_day else ""
+        msgs = [m for m in msgs if m["time"][:16] > last]
         stats[ch] = len(msgs)
         old_body = re.sub(r"^\(.*?\)\n", "", old.get(ch, ""))
         body.append(f"# #{ch} (chronologisch)\n\n" + "\n\n".join(p for p in (old_body, days_md(msgs)) if p))
